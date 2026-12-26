@@ -116,7 +116,7 @@ export function restore(s: WorldState, g: Growth, save: Loaded, years: number, r
       if (kind === 'tent') kind = 'house';
       if (hash2(b[1], b[2], seed + 9) < 0.15 && h > 0 && !(s.monument && inView(x, z, 15))) { kind = 'tower'; floors = Math.max(floors, 2 + Math.min(6, Math.floor(Math.log2(1 + y)))); }
     }
-    if (kind === 'tower' && s.monument && inView(x, z, 15)) { kind = 'house'; floors = 1; }
+    if (y > 0 && kind === 'tower' && s.monument && inView(x, z, 15)) { kind = 'house'; floors = 1; }
     const n = make(list, kind, x, z, b[3] / 100, b[4] / 100, floors, 0, seed);
     n.ruin = ruin; list.push(n); g.occupy(x, z);
   }
