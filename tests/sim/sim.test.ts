@@ -127,7 +127,8 @@ describe('absence', () => {
     const s = back(JSON.parse(json), 0).state;
     expect(s.visit).toBe(2); expect(s.years).toBe(0); expect(s.phase).toBe('dawn'); expect(ruins(s)).toBe(0);
     expect(s.monument!.kind).toBe(first.state.emblem!.kind); expect(s.monument!.length).toBeCloseTo(first.state.emblem!.length, -1);
-    expect(s.buildings.length).toBeGreaterThan(standing.length * 0.9);
+    // The square around the monument and the view to it are cleared, so a few houses go.
+    expect(s.buildings.length).toBeGreaterThan(standing.length * 0.85);
     for (const b of s.buildings) expect(standing.some((o) => o.kind === b.kind && Math.hypot(o.x - b.x, o.z - b.z) < 0.1)).toBe(true);
     const G = first.state.fields.growth;
     let sum = 0; for (let i = 0; i < G.length; i++) sum += Math.abs(G[i] - s.fields.growth[i]); 

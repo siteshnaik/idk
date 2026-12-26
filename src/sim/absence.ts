@@ -4,7 +4,7 @@ import { hash2, type Rng } from '../shared/rng';
 import { isLand } from '../shared/terrain';
 import type { Growth } from './growth';
 import { lineLength, planEmblem } from './emblem';
-import { firstCamp, make, settleOne, type Roads } from './settle';
+import { firstCamp, inView, make, settleOne, type Roads } from './settle';
 
 const KINDS: Building['kind'][] = ['tent', 'house', 'granary', 'tower'];
 const EMBLEMS: Emblem['kind'][] = ['drawn', 'rosette', 'still'];
@@ -109,13 +109,14 @@ export function restore(s: WorldState, g: Growth, save: Loaded, years: number, r
   let spare = y > 0 ? Math.max(0, Math.min(rows.length - KEEP, rows.filter((r) => r.ruin > 0.5).length - 15)) : 0;
   for (const { b, h, ruin } of rows) {
     const x = b[1] / 10, z = b[2] / 10;
-    if (!isLand(x, z, seed) || (s.monument && Math.hypot(x, z) < 5)) continue;
+    if (!isLand(x, z, seed) || (s.monument && (Math.hypot(x, z) < 6.5 || inView(x, z, 5, 13)))) continue;
     if (ruin > 0.5 && spare > 0) { spare--; continue; } // the oldest ruins are gone entirely
     let kind = KINDS[Math.round(b[0])], floors = Math.round(b[5]);
     if (y >= 1 && !ruin) {
       if (kind === 'tent') kind = 'house';
-      if (hash2(b[1], b[2], seed + 9) < 0.15 && h > 0) { kind = 'tower'; floors = Math.max(floors, 2 + Math.min(6, Math.floor(Math.log2(1 + y)))); }
+      if (hash2(b[1], b[2], seed + 9) < 0.15 && h > 0 && !(s.monument && inView(x, z, 15))) { kind = 'tower'; floors = Math.max(floors, 2 + Math.min(6, Math.floor(Math.log2(1 + y)))); }
     }
+    if (kind === 'tower' && s.monument && inView(x, z, 15)) { kind = 'house'; floors = 1; }
     const n = make(list, kind, x, z, b[3] / 100, b[4] / 100, floors, 0, seed);
     n.ruin = ruin; list.push(n); g.occupy(x, z);
   }

@@ -9,6 +9,14 @@ const NEAR = 2.2, REACH = 7;
 /** How far a building must stay from the middle of a road. */
 export const clearance = (size: number): number => 1.1 + 0.55 * size;
 
+/** The returning visitor first sees the monument from here; keep that view open. */
+const VIEW = { x: Math.sin(-Math.PI / 20), z: Math.cos(-Math.PI / 20) };
+/** Is (x,z) between the returning camera and the monument, within `half` units of the line of sight? */
+export function inView(x: number, z: number, half: number, reach = Infinity): boolean {
+  const along = x * VIEW.x + z * VIEW.z;
+  return along > -2 && along < reach && Math.abs(x * VIEW.z - z * VIEW.x) < half;
+}
+
 export interface Roads { count: number; pointX(i: number): number; pointZ(i: number): number }
 export interface SettleOptions {
   seed: number; tick: number; roads: Roads; light: Light;
@@ -44,7 +52,7 @@ export function settleOne(list: Building[], g: Growth, rnd: Rng, o: SettleOption
     const sx = usePlaza ? o.plaza!.x : o.roads.pointX(i), sz = usePlaza ? o.plaza!.z : o.roads.pointZ(i);
     const a = rnd() * Math.PI * 2, r = NEAR + rnd() * (REACH - NEAR + (usePlaza ? 9 : 0));
     const x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r;
-    if (Math.hypot(x, z) > BUILD_R - 1 || (o.square && Math.hypot(x, z) < 5) || !isLand(x, z, o.seed)) continue;
+    if (Math.hypot(x, z) > BUILD_R - 1 || (o.square && (Math.hypot(x, z) < 6.5 || inView(x, z, 5, 13))) || !isLand(x, z, o.seed)) continue;
     if (usePlaza && !o.roads.count) {
       // Around a sun that never moves, leave a ring and eight streets open.
       const q = a / (Math.PI / 4), off = Math.abs(q - Math.round(q)) * Math.PI / 4 * r;
