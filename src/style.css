@@ -1,0 +1,97 @@
+:root {
+  --cream: #f3e6cf; --night: #101a33; --deep: #070b1a; --clay: #c9704a; --window: #ffb347;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: system-ui, sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+  background: var(--night); color: var(--cream); -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+/* iOS scrolls a merely overflow-hidden page; a fixed one stays put. */
+body { position: fixed; inset: 0; }
+canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+
+.sun-hud {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(26px, calc(env(safe-area-inset-bottom) + 14px)) max(16px, env(safe-area-inset-left));
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  font: 400 1.0625rem/1.4 var(--serif); text-align: center;
+  -webkit-user-select: none; user-select: none;
+}
+.sun-hud button {
+  pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer;
+  min-height: 44px; min-width: 44px; padding: 0 1.1em; border: 1px solid transparent;
+  font: 500 .9375rem/1.2 var(--sans); color: var(--cream); background: rgb(16 26 51 / .82);
+}
+/* Two rings, light on dark, so focus shows on sand, sea and night alike. */
+.sun-hud :focus-visible { outline: 3px solid var(--window); outline-offset: 2px; box-shadow: 0 0 0 8px rgb(7 11 26 / .85); }
+
+/* Text sits in a soft pool of dusk rather than a panel. */
+.sun-text { position: relative; margin: 0; text-wrap: balance; text-shadow: 0 1px 2px rgb(7 11 26 / .95), 0 0 7px rgb(7 11 26 / .8), 0 0 22px rgb(7 11 26 / .6); }
+.sun-text::before {
+  content: ""; position: absolute; z-index: -1; inset: -2.2em -4.5em; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(12 18 38 / .66), rgb(12 18 38 / .6) 42%, rgb(12 18 38 / .26) 70%, rgb(12 18 38 / .06) 88%, transparent);
+}
+
+.sun-title { margin-bottom: clamp(56px, 13vh, 130px); max-width: 100%; transition: opacity 1.2s ease, visibility 0s 1.2s; }
+.sun-title h1 { margin: 0; font: 400 3.5rem/1.08 var(--serif); letter-spacing: -.012em; text-wrap: balance; }
+.sun-title p { margin: .7rem 0 0; font-size: 1.25rem; font-style: italic; }
+
+.sun-line { min-height: 1.4em; max-width: 44ch; font-size: 1.25rem; font-style: italic; opacity: 0; transition: opacity .7s ease; }
+.sun-line.is-shown { opacity: 1; }
+.sun-hud.is-ending .sun-line { font-size: 1.75rem; }
+
+.sun-end { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; transition: opacity .9s ease, visibility 0s; }
+.sun-hud:not(.is-ending) .sun-end { display: none; }
+.sun-hud button.sun-main { background: var(--cream); color: #2a2036; }
+.sun-end button, .sun-ask button { border-radius: 5px 8px 6px 9px / 8px 5px 9px 6px; }
+.sun-end button { border-color: rgb(243 230 207 / .34); }
+
+.sun-hud .sun-sound {
+  position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+  display: flex; align-items: center; gap: 8px; padding: 0 14px 0 11px; border-radius: 22px;
+  background: rgb(12 18 38 / .66); font-size: .8125rem;
+}
+.sun-sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.sun-sound circle { fill: currentColor; stroke: none; }
+.sun-sound path { opacity: 0; transition: opacity .25s ease; }
+.sun-sound .sun-cross, .sun-sound.is-on .sun-waves { opacity: 1; }
+.sun-sound.is-on .sun-cross { opacity: 0; }
+
+.is-hidden { opacity: 0; visibility: hidden; }
+
+.sun-ask {
+  pointer-events: auto; width: min(25rem, calc(100vw - 40px)); padding: 28px 26px 24px; border: 0;
+  border-radius: 9px 14px 8px 12px / 12px 8px 14px 9px; background: var(--cream); color: #2a2036;
+  box-shadow: 0 2px 0 #cdb893, 0 18px 50px rgb(7 11 26 / .55); text-align: center;
+}
+.sun-ask::backdrop { background: rgb(7 11 26 / .6); }
+.sun-ask p { margin: 0 0 22px; font: italic 1.375rem/1.35 var(--serif); text-wrap: balance; }
+.sun-ask div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.sun-hud .sun-ask button { background: #2a2036; }
+.sun-hud .sun-ask button.sun-forget { background: transparent; color: #7c2f22; border-color: currentColor; }
+.sun-hud .sun-ask :focus-visible { outline-color: #a34a2c; box-shadow: none; }
+
+.sun-fallback { position: fixed; inset: 0; width: 100%; height: 100%; }
+.sun-note { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); max-width: calc(100% - 170px); min-height: 44px; display: flex; align-items: center; text-align: left; font: 400 .8125rem/1.35 var(--sans); }
+
+@media (hover: hover) {
+  .sun-hud button:hover { background: rgb(30 42 76 / .95); }
+  .sun-hud button.sun-main:hover { background: #fff6e4; }
+  .sun-hud .sun-ask button:hover { background: #40324f; }
+  .sun-hud .sun-ask button.sun-forget:hover { background: rgb(124 47 34 / .1); }
+}
+@media (max-width: 640px) {
+  .sun-title h1 { font-size: 2.125rem; }
+  .sun-title p, .sun-line { font-size: 1.0625rem; }
+  .sun-hud.is-ending .sun-line { font-size: 1.4375rem; }
+  .sun-end { flex-direction: column; align-self: center; width: min(17rem, 100%); }
+}
+@media (max-height: 480px) {
+  .sun-title { margin-bottom: 20px; }
+  .sun-title h1 { font-size: 2.125rem; }
+  .sun-end { flex-direction: row; width: auto; margin-top: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .sun-hud * { transition-duration: .01s !important; transition-delay: 0s !important; } }
