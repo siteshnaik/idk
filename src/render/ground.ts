@@ -50,12 +50,15 @@ export function createGroundMap() {
       data[k] = Math.min(255, data[k] + v * (1 - data[k] / 255)); // screen, so clusters never clip flat
     }
   };
-  let key = '';
+  let key = '', shownAt = NaN, shownN = -1, shownOf: WorldState | null = null;
   return {
     texture,
     update(s: WorldState, tickF: number) {
-      // Ten steps a second is plenty for a stain on the ground.
-      const t = Math.floor(tickF / 2) * 2, prog = s.buildings.map((b) => buildingProgress(b, t));
+      // Three steps a second is plenty for a stain on the ground, and repainting it is slow on phones.
+      const t = Math.floor(tickF / 6) * 6;
+      if (t === shownAt && s.buildings.length === shownN && s === shownOf) return;
+      shownAt = t; shownN = s.buildings.length; shownOf = s;
+      const prog = s.buildings.map((b) => buildingProgress(b, t));
       let k = `${s.seed}:${s.buildings.length}`, moving = 0;
       for (let i = 0; i < prog.length; i++) { moving = moving * 31 + Math.round(prog[i] * 40) + Math.round(s.buildings[i].ruin * 9) + s.buildings[i].x; moving %= 1e9; }
       const fires = campfires(s, t);

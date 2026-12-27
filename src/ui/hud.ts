@@ -5,6 +5,8 @@ import { createChronicle } from './chronicle';
 export interface HudActions {
   /** Flips the sound and resolves to whether it is now on. */
   toggleSound(): Promise<boolean>;
+  /** The visitor had sound on last time; it returns with their first tap or key. */
+  soundWanted?: boolean;
   skip(): void;
   restart(): void;
   saveDrawing(): void;
@@ -62,7 +64,9 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     button('', 'Begin a new island', () => ask.showModal()));
   end.setAttribute('role', 'group'); end.setAttribute('aria-label', 'What next');
 
-  const hud = make('div', 'sun-hud', '', title, line, end, sound, ask);
+  const again = button('sun-again is-hidden', 'Your drawing', () => { kept = false; });
+
+  const hud = make('div', 'sun-hud', '', title, line, end, sound, again, ask);
   root.append(hud);
 
   let chronicle: ReturnType<typeof createChronicle> | null = null;
@@ -106,6 +110,17 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     }
   }, { signal: abort.signal });
 
+  if (actions.soundWanted) {
+    const first = new AbortController(), on = { signal: first.signal };
+    abort.signal.addEventListener('abort', () => first.abort());
+    const wake = (e: Event) => {
+      first.abort();
+      const own = e.target instanceof Node && sound.contains(e.target);
+      if (!own && !(e instanceof KeyboardEvent && e.code === 'KeyM')) void flipSound();
+    };
+    window.addEventListener('pointerup', wake, on); window.addEventListener('keydown', wake, on);
+  }
+
   return {
     update(s) {
       state = s;
@@ -122,6 +137,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
       chronicle.observe(s, idle);
       if (titled && s.phase !== 'dawn') { titled = false; titleGone = clock + 1.2; title.classList.add('is-hidden'); nextAt = clock + 3; }
 
+      again.classList.toggle('is-hidden', !kept || s.phase !== 'after');
       const ended = s.phase === 'hold' || s.phase === 'after';
       if (revealing(s) && !ending) { if (line.classList.contains('is-shown')) say(''); show(false); kept = false; }
       if (ended && !ending && !kept && s.emblem) {

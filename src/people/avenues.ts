@@ -244,7 +244,9 @@ export const createAvenues: CreateLayer = () => {
         q.done = st.n; ordered = -1;
       }
     }
-    if (s.emblem && (s.emblem !== emblem || ordered !== road.used)) { emblem = s.emblem; ordered = road.used; road.order(emblem); }
+    // Only the reveal needs the order, and sorting is too slow to redo for every new stone.
+    const drawn = s.phase !== 'living' && s.phase !== 'preparing';
+    if (drawn && s.emblem && (s.emblem !== emblem || ordered !== road.used)) { emblem = s.emblem; ordered = road.used; road.order(emblem); }
   }
   return {
     object: group,

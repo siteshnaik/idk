@@ -167,7 +167,8 @@ export const createLanterns: CreateLayer = (ctx) => {
       .replace('#include <common>', `#include <common>\n${LIFE}\nattribute float aGlow; varying float vGlow; varying vec3 vHue;`)
       .replace('#include <begin_vertex>', `
         float up = clamp((uT - aLife.z) / .7, 0., 1.);
-        up = up <= 0. ? 0. : 1. + 1.3 * pow(up - 1., 3.) * (1. - up * .0) + .35 * pow(up - 1., 2.);
+        float back = up - 1.; // pow() of a negative number is undefined on some GPUs
+        up = up <= 0. ? 0. : 1. + 1.3 * back * back * back + .35 * back * back;
         float lit = lampLit(), ang = aLife.w * 6.28, tilt = (aLife.w - .5) * .16;
         vec3 p = position; p.x += p.y * tilt;
         p.xz = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * p.xz;

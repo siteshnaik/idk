@@ -11,7 +11,7 @@ import { createLanterns } from './people/lanterns';
 import { createMonument } from './people/monument';
 import { createInput } from './io/input';
 import { createScript } from './io/script';
-import { createStore } from './io/storage';
+import { createStore, loadSoundOn } from './io/storage';
 import { createAudio, soundToggle } from './audio';
 import { createHud } from './ui/hud';
 import { runFallback, saveDrawing } from './ui/fallback';
@@ -83,6 +83,7 @@ export function startGame(root: HTMLElement): void {
   const persist = () => { if (!test && sim.state.phase !== 'dawn') store.save(sim.toSave(Date.now())); };
   const hud = createHud(root, {
     toggleSound: soundToggle(audio),
+    soundWanted: !test && loadSoundOn(),
     skip: () => sim.skipReveal(),
     restart: () => { stop(); store.clear(); startGame(root); },
     saveDrawing: () => saveDrawing(sim.state),
@@ -131,6 +132,8 @@ export function startGame(root: HTMLElement): void {
   };
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
+    // The story waits while the graphics chip is away, so the one reveal is never played to a blank page.
+    if (renderer.getContext().isContextLost()) { last = 0; return; }
     const ms = last ? now - last : 0, dt = Math.min(0.25, ms / 1000);
     last = now;
     owed = Math.min(owed + dt, 5 * TICK_DT);

@@ -6,7 +6,7 @@ const cloud = '/opt/pw-browsers/chromium';
 export const launch = (extra = []) => chromium.launch({
   executablePath: existsSync(cloud) ? cloud : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...extra],
 });
-if (shots.length) {
+if (process.argv[1]?.endsWith('shoot.mjs') && shots.length) {
   mkdirSync(out, { recursive: true });
   const b = await launch();
   await Promise.all([0, 1].map(async (lane) => {

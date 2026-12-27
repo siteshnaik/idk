@@ -276,12 +276,22 @@ export function drawingCanvas(s: WorldState, size = 1600): HTMLCanvasElement {
   return c;
 }
 
-/** Downloads the drawing as a PNG. */
+interface Saver { save(file: { filename: string; data: Blob }): Promise<unknown> }
+interface Host { claude?: { use?(name: 'downloads'): Promise<Saver | null> } }
+
+/** Downloads the drawing as a PNG. A claude.ai preview blocks plain downloads, so there its own save dialog is used. */
 export function saveDrawing(s: WorldState): void {
-  drawingCanvas(s).toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url; a.download = 'my-island.png'; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  }, 'image/png');
+  drawingCanvas(s).toBlob((data) => { if (data) void deliver(data, 'my-island.png'); }, 'image/png');
+}
+async function deliver(data: Blob, filename: string): Promise<void> {
+  const host = (window as Window & Host).claude;
+  if (host?.use) {
+    try {
+      const saver = await host.use('downloads');
+      if (saver) { await saver.save({ filename, data }); return; }
+    } catch { return; } // declined
+  }
+  const url = URL.createObjectURL(data), a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
