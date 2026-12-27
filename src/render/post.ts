@@ -26,7 +26,7 @@ export function createPost(renderer: WebGLRenderer, quality: Quality) {
   const smear = pass(`${LENS} uniform sampler2D tScene; void main(){ gl_FragColor = vec4(smear(tScene, vec2(1.0, 0.0)), 1.0); }`, { tScene: { value: scene.texture }, uFocus, uTilt, uPx });
   const bright = pass(`uniform sampler2D tScene; uniform vec2 uHalfPx; varying vec2 vUv;
     void main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -0.5 : 0.5, (i == 0 || i == 2) ? -0.5 : 0.5); c += min(texture2D(tScene, vUv + o * uHalfPx).rgb, vec3(5.0)); }
-      c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.75, 1.9, l), 1.0); }`, { tScene: { value: scene.texture }, uHalfPx });
+      c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.0, 2.2, l), 1.0); }`, { tScene: { value: scene.texture }, uHalfPx });
   const uDir = { value: new Vector2() }, tBlur = { value: b1.texture };
   const blur = pass(`uniform sampler2D tBlur; uniform vec2 uDir; varying vec2 vUv;
     void main(){ vec3 c = texture2D(tBlur, vUv).rgb * 0.16; float w = 0.16; for (int i = 1; i <= 7; i++) { float k = float(i), g = 0.16 * exp(-k * k / 17.0); c += (texture2D(tBlur, vUv + uDir * k).rgb + texture2D(tBlur, vUv - uDir * k).rgb) * g; w += 2.0 * g; } gl_FragColor = vec4(c / w, 1.0); }`, { tBlur, uDir });

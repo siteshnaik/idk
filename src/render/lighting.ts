@@ -183,8 +183,8 @@ function makeCookie(seed: number): DataTexture {
 interface Mood { sky: Color; ground: Color; hemi: number; moon: number; horizon: Color; zenith: Color; sun: Color; sunPower: number; window: number; fire: number }
 const c = (h: number) => new Color(h);
 const MOODS = {
-  dawn: { sky: c(0x4a5cb4), ground: c(0x3a3058), hemi: 0.62, moon: 1.5, horizon: c(0x1b2a4c), zenith: c(0x0d1530), sun: c(0xffb56a), sunPower: 21, window: 0.5, fire: 1 },
-  living: { sky: c(0x5768b8), ground: c(0x4a3a5e), hemi: 0.6, moon: 1.55, horizon: c(0x1c2c48), zenith: c(0x13203e), sun: c(0xffbe72), sunPower: 20, window: 0.62, fire: 0.6 },
+  dawn: { sky: c(0x4a5cb4), ground: c(0x3a3058), hemi: 0.62, moon: 1.5, horizon: c(0x1b2a4c), zenith: c(0x0d1530), sun: c(0xffb56a), sunPower: 17, window: 0.5, fire: 1 },
+  living: { sky: c(0x5768b8), ground: c(0x4a3a5e), hemi: 0.6, moon: 1.55, horizon: c(0x1c2c48), zenith: c(0x13203e), sun: c(0xffbe72), sunPower: 16.5, window: 0.62, fire: 0.6 },
   dusk: { sky: c(0x7460a4), ground: c(0x6b3b4e), hemi: 0.85, moon: 1.25, horizon: c(0x2c2644), zenith: c(0x1a1838), sun: c(0xff9a55), sunPower: 19, window: 0.95, fire: 1 },
   night: { sky: c(0x4458a0), ground: c(0x2a2650), hemi: 0.5, moon: 1.15, horizon: c(0x14203f), zenith: c(0x0a1024), sun: c(0xff9a55), sunPower: 13, window: 0.92, fire: 1 },
   reveal: { sky: c(0x3a4d94), ground: c(0x1c1c40), hemi: 0.42, moon: 0.95, horizon: c(0x0b1430), zenith: c(0x070b1a), sun: c(0xffb066), sunPower: 14, window: 0.2, fire: 0.2 },

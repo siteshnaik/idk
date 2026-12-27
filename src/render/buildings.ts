@@ -225,7 +225,7 @@ const COLOR = /* glsl */`
   // Abandoned places grey, then go green from the top.
   float moss = vS.y * smoothstep(0.25, 0.6, pulp.a + faceN.y * 0.25 - 0.1);
   col = mix(col, vec3(dot(col, vec3(0.34))) * vec3(0.80, 0.78, 0.70) + vec3(0.13, 0.12, 0.10), min(1.0, vS.y * 1.15)); col = mix(col, vec3(0.27, 0.36, 0.12), moss * 0.7);
-  col = mix(col, vec3(0.88, 0.80, 0.66), torn);`;
+  col = mix(col, vec3(0.50, 0.42, 0.36), torn);`;
 
 type Batch = { mesh: Mesh<InstancedBufferGeometry>; a: Float32Array; b: Float32Array; n: number; max: number };
 

@@ -5,6 +5,8 @@ import { isLand } from '../shared/terrain';
 import { cellOf, lightAt, type Growth } from './growth';
 
 export const SPACING = 2.6;
+/** Open ground around the first lantern. */
+export const FIRST_CLEAR = 4;
 const NEAR = 2.2, REACH = 7;
 /** How far a building must stay from the middle of a road. */
 export const clearance = (size: number): number => 1.1 + 0.55 * size;
@@ -22,6 +24,7 @@ export interface SettleOptions {
   seed: number; tick: number; roads: Roads; light: Light;
   plaza: V2 | null;       // where the light dwells when there is no road there
   square: boolean;        // keep the island centre clear for a monument
+  first: V2 | null;       // where the first lantern will stand; nobody builds in front of it
 }
 
 export function firstCamp(rnd: Rng, seed: number): Building[] {
@@ -53,6 +56,7 @@ export function settleOne(list: Building[], g: Growth, rnd: Rng, o: SettleOption
     const a = rnd() * Math.PI * 2, r = NEAR + rnd() * (REACH - NEAR + (usePlaza ? 9 : 0));
     const x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r;
     if (Math.hypot(x, z) > BUILD_R - 1 || (o.square && (Math.hypot(x, z) < 6.5 || inView(x, z, 5, 13))) || !isLand(x, z, o.seed)) continue;
+    if (o.first && Math.hypot(x - o.first.x, z - o.first.z) < FIRST_CLEAR) continue;
     if (usePlaza && !o.roads.count) {
       // Around a sun that never moves, leave a ring and eight streets open.
       const q = a / (Math.PI / 4), off = Math.abs(q - Math.round(q)) * Math.PI / 4 * r;

@@ -127,7 +127,7 @@ export function restore(s: WorldState, g: Growth, save: Loaded, years: number, r
     const roads: Roads = { count: xs.length, pointX: (i) => xs[i], pointZ: (i) => zs[i] };
     const extra = Math.min(24, 3 + Math.floor(3 * Math.log2(1 + y)));
     for (let i = 0; i < extra; i++) {
-      const b = settleOne(list, g, rnd, { seed, tick: 0, roads, light: s.light, plaza: null, square: true });
+      const b = settleOne(list, g, rnd, { seed, tick: 0, roads, light: s.light, plaza: null, square: true, first: null });
       if (b) b.bornTick = 0;
     }
     g.clearRoads();

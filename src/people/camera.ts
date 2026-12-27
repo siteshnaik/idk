@@ -42,11 +42,11 @@ export function createCameraRig(seed: number): CameraRig {
   function play(f: Frame, t: number): Pose {
     const s = f.state, w = 2 * Math.PI / 40 * f.time;
     // Stay close while they are few and the visitor is still; step back as the light travels.
-    const z = Math.min(smooth(s.stats.travelled, 4, 130), smooth(t, 5, 34));
-    const follow = mix(mix(0.42, 0.45, tall), mix(0.12, 0.36, tall), z);
+    const z = Math.min(smooth(s.stats.travelled, 10, 420), smooth(t, 8, 80));
+    const follow = mix(mix(0.42, 0.45, tall), mix(0.30, 0.42, tall), z);
     return {
       x: fx * follow, y: 1.5, z: fz * follow + mix(0, 1.5, z),
-      dist: mix(mix(54, 68, tall), mix(152, 204, tall), z), elev: mix(mix(34, 40, tall), mix(42, 50, tall), z) * RAD,
+      dist: mix(mix(54, 68, tall), mix(116, 160, tall), z), elev: mix(mix(34, 40, tall), mix(42, 50, tall), z) * RAD,
       yaw: (-4 + (f.reduced ? 0 : 1.5 * Math.sin(w))) * RAD,
     };
   }
@@ -65,8 +65,8 @@ export function createCameraRig(seed: number): CameraRig {
     const first = e.strokes[0], ax = first ? first[0] : 0, az = first ? first[1] : 0;
     const beside: Pose = { x: ax, y: g.at(ax, az) + 1.1, z: az, dist: mix(29, 34, tall), elev: 34 * RAD, yaw: -4 * RAD };
     const [cx, cz, hw, hd] = bounds, tan = Math.tan(camera.fov * RAD / 2);
-    const dist = Math.max(hw / (tan * aspect * 0.86), hd / (tan * 0.78), 74) + 3;
-    const above: Pose = { x: cx, y: 1, z: cz + dist * tan * 0.035, dist, elev: 88 * RAD, yaw: 4 * RAD };
+    const dist = Math.max(hw / (tan * aspect * 0.86), hd / (tan * 0.70), 74) + 3;
+    const above: Pose = { x: cx, y: 1, z: cz + dist * tan * 0.13, dist, elev: 88 * RAD, yaw: 4 * RAD };
     if (s.phase === 'after') {
       const q = secondsInPhase(s, f.time);
       if (!wasAfter) { wasAfter = true; afterFrom = q < 0.2 && !Number.isNaN(lastTime) ? rose : 1; }

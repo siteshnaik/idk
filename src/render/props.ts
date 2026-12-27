@@ -159,17 +159,19 @@ export function createProps(look: Look, seed: number, quality: Quality) {
   statics.push(fires);
 
   // Soft paper-lantern bloom around doors and fires. One draw call.
+  // Without tone mapping in post, full-strength fires burn out to flat yellow.
+  const uSoft = { value: quality.post ? 1 : 0.55 };
   const MAX_H = MAX_BUILDINGS + MAX_FIRES, hg = new InstancedBufferGeometry(), hA = new Float32Array(MAX_H * 4), hB = new Float32Array(MAX_H * 4);
   hg.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   const ha = new InstancedBufferAttribute(hA, 4), hb = new InstancedBufferAttribute(hB, 4); ha.setUsage(DynamicDrawUsage); hb.setUsage(DynamicDrawUsage); hg.setAttribute('iA', ha); hg.setAttribute('iB', hb);
   const halos = new Mesh(hg, new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...look },
-    vertexShader: `${COMMON} attribute vec4 iA; attribute vec4 iB; varying vec2 vQ; varying vec3 vC;
+    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...look, uSoft },
+    vertexShader: `${COMMON} uniform float uSoft; attribute vec4 iA; attribute vec4 iB; varying vec2 vQ; varying vec3 vC;
       void main(){ vQ = position.xy;
         float home = step(iB.x, 0.5), L = sunAt(iA.xz);
         float lit = home > 0.5 ? smoothstep(0.55, 0.12, L + fract(iB.y * 13.7) * 0.2) * step(0.12, fract(iB.y * 31.7)) * uWindow * 0.2 : (1.0 - clamp(L * 1.5, 0.0, 1.0)) * uFire * (0.62 + 0.09 * sin(uTime * 10.0 + iB.y * 30.0));
-        vC = vec3(1.0, home > 0.5 ? 0.42 : 0.34, 0.075) * lit * iB.z;
-        vec4 mv = viewMatrix * vec4(iA.xyz, 1.0); mv.xy += position.xy * iA.w; mv.z += mix(1.0, 0.25, home); gl_Position = projectionMatrix * mv; }`,
+        vC = vec3(1.0, home > 0.5 ? 0.42 : 0.34, 0.075) * lit * iB.z * (home > 0.5 ? 1.0 : uSoft);
+        vec4 mv = viewMatrix * vec4(iA.xyz, 1.0); mv.xy += position.xy * iA.w; mv.z += mix(5.5, 0.25, home); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying vec2 vQ; varying vec3 vC;
       void main(){ float d = 1.0 - min(1.0, length(vQ)); gl_FragColor = vec4(vC * (d * d * 0.55 + d * d * d * d * 0.6), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   }));
@@ -178,7 +180,7 @@ export function createProps(look: Look, seed: number, quality: Quality) {
   let key = '';
   return {
     object, woods,
-    setQuality(_q: Quality) { void quality; },
+    setQuality(q: Quality) { uSoft.value = q.post ? 1 : 0.55; },
     update(s: WorldState, tick: number) {
       let h = s.buildings.length * 7919 + s.seed; for (const b of s.buildings) h = (h * 31 + Math.round(buildingProgress(b, tick) * 60) + b.x + b.ruin) % 1e9;
       const k = `${h}:${s.fields.version}`; if (k === key) return; key = k;

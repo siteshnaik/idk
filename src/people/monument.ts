@@ -85,7 +85,7 @@ function carve(e: Emblem, seed: number, years: number): BufferGeometry {
   // Moss gathers low and in shade as the years pass.
   const moss = Math.min(0.75, Math.log2(1 + years) * 0.08);
   for (let i = 0; i < col.length; i += 9) if (!glow[i / 3]) {
-    const y = (pos[i + 1] + pos[i + 4] + pos[i + 7]) / 3, m = hash2(Math.round(pos[i] * 3), Math.round((y + pos[i + 2]) * 3), seed + 2) < moss * Math.max(0.12, 1 - y / 4.5) ? 0.7 : 0;
+    const y = (pos[i + 1] + pos[i + 4] + pos[i + 7]) / 3, m = hash2(Math.round(pos[i] * 3), Math.round((y + pos[i + 2]) * 3), seed + 2) < moss * Math.max(0, 1 - y / 2.6) ? 0.7 : 0;
     for (let v = 0; v < 9; v++) col[i + v] = col[i + v] * (1 - m) + [0.17, 0.23, 0.10][v % 3] * m;
   }
   const g = new BufferGeometry();
@@ -107,7 +107,7 @@ export const createMonument: CreateLayer = () => {
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= .9 + .1 * sin(vO.x * 3.1 + sin(vO.y * 4.3) * 1.5) * sin(vO.y * 2.7 + vO.z);`)
       .replace('#include <emissivemap_fragment>', `
-        float foot = .75 * uDark * exp(-max(0., vO.y - 1.) * .17) * smoothstep(-1., 3., vO.z) * step(vEmit, .5);
+        float foot = 1.5 * uDark * exp(-max(0., vO.y - 1.) * .17) * smoothstep(-1., 3., vO.z) * step(vEmit, .5);
         float gild = vEmit > 1.5 ? 1.5 : vEmit > .5 ? mix(.12, .85 + .12 * sin(vO.y * 1.4 - uTime * .5), uDark) : 0.;
         totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .62, .28) * (gild * 1.5 + foot);`);
   };

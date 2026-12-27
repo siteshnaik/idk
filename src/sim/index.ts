@@ -8,7 +8,7 @@ import { isReal, Sun } from './light';
 import { Feelings, newMood } from './mood';
 import { newPath, newStroke, Surveyor, TRACE_CAPACITY } from './path';
 import { duskGoal, isLocked, lightCap, Story } from './reveal';
-import { firstCamp, makeWay, settleOne } from './settle';
+import { FIRST_CLEAR, firstCamp, makeWay, settleOne } from './settle';
 
 const PREPARE_TICKS = (PHASE_AT.lanterns - PHASE_AT.preparing) * TICK_HZ;
 
@@ -94,6 +94,11 @@ class Island implements Sim {
     return this.events;
   }
 
+  private get firstLantern(): V2 | null {
+    const s = this.state, p = s.emblem?.strokes[0] ?? s.path.strokes[0]?.pts;
+    return p && (s.emblem || s.path.strokes[0].n) ? { x: p[0], z: p[1] } : null;
+  }
+
   private settle(): void {
     const s = this.state, t = s.tick / TICK_HZ;
     let standing = 0;
@@ -103,7 +108,7 @@ class Island implements Sim {
     if (standing >= room || (s.phase !== 'after' && s.buildings.length >= MAX_BUILDINGS - 10)) return;
     const f = this.feelings.favourite;
     const b = settleOne(s.buildings, this.growth, this.rnd, {
-      seed: s.seed, tick: s.tick, roads: this.surveyor, light: s.light, square: s.monument !== null,
+      seed: s.seed, tick: s.tick, roads: this.surveyor, light: s.light, square: s.monument !== null, first: this.firstLantern,
       plaza: f && this.feelings.favouriteSeconds > 2 ? f : null,
     });
     if (b) this.emit({ tick: s.tick, type: 'building', id: b.id });
@@ -114,6 +119,8 @@ class Island implements Sim {
     if (s.phase === 'preparing') {
       const plan = planEmblem(s.path, this.dwell);
       s.emblem = plan.emblem; this.emblemVersion = s.path.version;
+      const at = this.firstLantern;
+      if (at) for (const b of s.buildings) if (b.foldTick < 0 && Math.hypot(b.x - at.x, b.z - at.z) < FIRST_CLEAR) { b.foldTick = s.tick; this.fold(b.id); }
       if (plan.emblem.kind !== 'drawn') {
         this.planned = plan.emblem.strokes.slice(plan.own).map((p) => ({ stroke: newStroke(true), pts: resample(p, 1) }));
         this.plannedTotal = this.planned.reduce((n, p) => n + p.pts.length / 2, 0);

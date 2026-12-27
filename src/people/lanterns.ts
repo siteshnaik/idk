@@ -208,8 +208,8 @@ export const createLanterns: CreateLayer = (ctx) => {
   const thread = new ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: MaxEquation,
     vertexShader: 'void main(){ gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform float uT; void main(){
-      float a = smoothstep(153.5, 157., uT) * mix(1., .35, smoothstep(163., 169., uT));
-      gl_FragColor = vec4(vec3(.55, .36, .20) * .2 * a, 1.);
+      float a = smoothstep(153.5, 157., uT) * (1. - smoothstep(158., 163., uT));
+      gl_FragColor = vec4(vec3(.55, .36, .20) * .1 * a, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });

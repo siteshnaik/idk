@@ -1,5 +1,6 @@
 // The people: thumb-sized clay teardrops in folded paper hats. They hop, stare, dance, panic and carry lanterns.
 // Every pose is worked out from the world and the clock, twelve times a second, like stop motion.
+import { campfires } from '../render/buildings';
 import {
   BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry,
   Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial,
@@ -231,8 +232,11 @@ export const createCitizens: CreateLayer = (ctx) => {
   function wake(s: WorldState) {
     if (firstSeed !== s.seed) {
       firstSeed = s.seed; firsts = [];
+      const fires = campfires(s, s.tick);
       for (let i = 0; i < FIRSTS; i++) {
         const r = 34 * Math.sqrt((i + 0.35) / FIRSTS), a = i * 2.39996 + hash2(1, 3, s.seed) * TAU;
+        const fire = i < 4 && fires.length ? fires[i % fires.length] : null, side = a + (i >> 1) * 2.2, near = 2.7 + hash2(i, 6, s.seed) * 1.1;
+        if (fire) { firsts.push({ x: fire.x + Math.cos(side) * near, z: fire.z + Math.sin(side) * near }); continue; }
         firsts.push({ x: Math.cos(a) * r + hash2(i, 4, s.seed) * 2, z: Math.sin(a) * r + hash2(i, 5, s.seed) * 2 });
       }
     }
@@ -304,6 +308,7 @@ export const createCitizens: CreateLayer = (ctx) => {
     const dPhase = m.dancePhase - lastPhase;
     spin = dPhase >= 0 && dPhase < 0.5 ? spin + dPhase * m.danceDir : m.dancePhase * m.danceDir; lastPhase = m.dancePhase;
     const beat = m.dancePhase * 1.55, night = m.dark;
+    let gathered = 0; // places taken around the first lantern
 
     /** Shared by everyone who is awake: greet the light, flee it, or dance around it. */
     const react = (id: number, h: number, h2: number) => {
@@ -374,10 +379,10 @@ export const createCitizens: CreateLayer = (ctx) => {
       let touched = 99;
       for (let j = 0; j < known; j++) if ((trace[j * 2] - o.x) ** 2 + (trace[j * 2 + 1] - o.z) ** 2 < 90) { touched = j * 0.2 + 0.2 + h * 0.3; break; }
       const up = me ? 0.35 : Math.min(touched, 4 + d / 6 + h), k = smooth(t, up, up + 0.45);
-      p.x = o.x; p.z = o.z; p.size = (1 - leave) * (me ? 1.25 : 1.1); p.glow = 0.16 * (1 - k); p.yaw = h * TAU;
+      p.x = o.x; p.z = o.z; p.size = (1 - leave) * (me ? 1.25 : 1.1); p.glow = 0.35 * (1 - k); p.yaw = h * TAU;
       // Asleep on one side, breathing slowly.
-      const breath = f.reduced ? 0 : Math.sin(T * 1.6 + h * 9) * 0.03;
-      p.roll = (1 - k) * 1.42 * (h > 0.5 ? 1 : -1); p.y = (1 - k) * 0.26; p.eyes = k < 0.6 ? 0.12 : 1; p.wide = 1 + breath; p.armL = p.armR = 0.15; p.tilt = -0.25 * (1 - k);
+      const breath = f.reduced ? 0 : Math.sin(T * 1.6 + h * 9) * 0.07;
+      p.roll = (1 - k) * 1.1 * (h > 0.5 ? 1 : -1); p.y = (1 - k) * 0.26; p.eyes = k < 0.6 ? 0.12 : 1; p.wide = 1 + breath; p.armL = p.armR = 0.15; p.tilt = -0.25 * (1 - k);
       if (k >= 1) {
         if (me) {
           // Hurries into the light and waves: the first thing that happens on the island.
@@ -452,7 +457,7 @@ export const createCitizens: CreateLayer = (ctx) => {
           // Carry it to the roadside, set it down, wait beside it.
           const j = k >= 0 ? k : Math.floor(h * 0.999 * L.n), crowd = k >= 0 ? 0 : 1, r = 0.95 + crowd * (0.9 + h2 * 1.3), sw = (h - 0.5) * (crowd ? 2.4 : 0.7);
           let tx = L.x[j] + L.ox[j] * r - L.oz[j] * sw, tz = L.z[j] + L.oz[j] * r + L.ox[j] * sw;
-          if (j === 0 || (crowd && h < 0.02)) { const a = 0.7 + (j === 0 ? 0.5 : h2) * (TAU - 1.4) + Math.PI / 2, R = 1.75 + (h * 97 % 1) * 1.3; tx = L.x[0] + Math.cos(a) * R; tz = L.z[0] + Math.sin(a) * R; }
+          if (j === 0 || (crowd && h < 0.02)) { const slot = j === 0 ? 0 : ++gathered, a = 0.7 + ((0.5 + slot * 0.61803) % 1) * (TAU - 1.4) + Math.PI / 2, R = 1.95 + (slot % 3) * 0.55; tx = L.x[0] + Math.cos(a) * R; tz = L.z[0] + Math.sin(a) * R; }
           const arrive = crowd ? 134 + h2 * 9 : L.placed[j], dist = Math.hypot(tx - p.x, tz - p.z), start = Math.max(120.5, arrive - Math.max(2.5, dist / 2.6));
           const w = Math.min(1, Math.max(0, (t - start) / (arrive - start))) * (1 - back);
           const dx = tx - p.x, dz = tz - p.z;
