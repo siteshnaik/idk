@@ -142,7 +142,7 @@ function clay(carried: boolean): MeshLambertMaterial {
         vec3 hat = aLook.y < .72 ? vec3(.93, .83, .67) : aLook.y < .86 ? vec3(.85, .55, .24) : vec3(.70, .28, .19);
         bool skin = aPart < .5 || (aPart > 2.5 && aPart < 3.5);
         vTint = ${carried ? 'vec3(1.)' : 'skin ? body * (aPart < .5 ? mix(.72, 1.05, smoothstep(0., .45, position.y)) : 1.1) : aPart > 4.5 ? hat : vec3(1.)'};
-        vGlow = aLook.z * (.35 + .65 * smoothstep(-.2, 1.2, 1.35 - position.y * .5));`);
+        vGlow = aLook.z * (.3 + .9 * smoothstep(-.5, .9, normal.z)) * mix(1.1, .7, smoothstep(.2, 1.2, position.y));`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vGlow;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTint;')
@@ -366,11 +366,14 @@ export const createCitizens: CreateLayer = (ctx) => {
     };
 
     /* the first twelve */
-    const leave = smooth(t, 13, 20);
+    const leave = smooth(t, 13, 20), trace = s.path.trace, known = Math.min(s.path.traceN, 90);
     if (leave < 1) firsts.forEach((o, i) => {
       rest();
       const h = hash2(i, 31, seed), d = Math.hypot(o.x - first.x, o.z - first.z), me = i === waver;
-      const up = me ? 0.35 : 1.0 + d / 9 + h, k = smooth(t, up, up + 0.45);
+      // Whoever the light touches wakes, and says hello.
+      let touched = 99;
+      for (let j = 0; j < known; j++) if ((trace[j * 2] - o.x) ** 2 + (trace[j * 2 + 1] - o.z) ** 2 < 90) { touched = j * 0.2 + 0.2 + h * 0.3; break; }
+      const up = me ? 0.35 : Math.min(touched, 4 + d / 6 + h), k = smooth(t, up, up + 0.45);
       p.x = o.x; p.z = o.z; p.size = (1 - leave) * (me ? 1.25 : 1.1); p.glow = 0.16 * (1 - k); p.yaw = h * TAU;
       // Asleep on one side, breathing slowly.
       const breath = f.reduced ? 0 : Math.sin(T * 1.6 + h * 9) * 0.03;
@@ -383,7 +386,8 @@ export const createCitizens: CreateLayer = (ctx) => {
           p.x += ux * stop * go; p.z += uz * stop * go;
           if (go < 1 && stop > 0.4) { p.yaw = Math.atan2(ux, uz); hop(t * 3, 0.45 * calm); p.armL = p.armR = 1.2; }
           else { p.yaw = 0.1; p.tilt = 0.38; greet(t * 2.2); p.armL = 0.9; if (t % 3 < 1.2) p.armL = p.armR; }
-        } else react(i, h, 0.5);
+        } else if (t - up < 5 && m.panic < 0.1) { p.yaw = 0.15 + (h - 0.5) * 0.6; p.tilt = 0.35; greet(t * 2 + h); p.armL = h > 0.5 ? p.armR : 0.9; }
+        else react(i, h, 0.5);
         if (me && m.panic > 0.1) react(i, h, 0.3);
       }
       finish(i);
@@ -448,7 +452,7 @@ export const createCitizens: CreateLayer = (ctx) => {
           // Carry it to the roadside, set it down, wait beside it.
           const j = k >= 0 ? k : Math.floor(h * 0.999 * L.n), crowd = k >= 0 ? 0 : 1, r = 0.95 + crowd * (0.9 + h2 * 1.3), sw = (h - 0.5) * (crowd ? 2.4 : 0.7);
           let tx = L.x[j] + L.ox[j] * r - L.oz[j] * sw, tz = L.z[j] + L.oz[j] * r + L.ox[j] * sw;
-          if (j === 0 || (crowd && h < 0.03)) { const a = h2 * TAU, R = 1.5 + h * 1.6; tx = L.x[0] + Math.cos(a) * R; tz = L.z[0] + Math.sin(a) * R; }
+          if (j === 0 || (crowd && h < 0.02)) { const a = 0.7 + (j === 0 ? 0.5 : h2) * (TAU - 1.4) + Math.PI / 2, R = 1.75 + (h * 97 % 1) * 1.3; tx = L.x[0] + Math.cos(a) * R; tz = L.z[0] + Math.sin(a) * R; }
           const arrive = crowd ? 134 + h2 * 9 : L.placed[j], dist = Math.hypot(tx - p.x, tz - p.z), start = Math.max(120.5, arrive - Math.max(2.5, dist / 2.6));
           const w = Math.min(1, Math.max(0, (t - start) / (arrive - start))) * (1 - back);
           const dx = tx - p.x, dz = tz - p.z;

@@ -56,15 +56,17 @@ export function createAudioCore(ctx: BaseAudioContext, seed = 7): AudioCore {
   // music and reveal -> mix -> squeeze -> soft ceiling -> master
   const output = ctx.createGain(); output.gain.value = MASTER;
   const ceiling = ctx.createWaveShaper();
-  // The curve is straight to 0.6 and bends towards 1, so no input, however loud, can pass 1.
+  // Straight to 0.6, then bending towards 1. A shaper cuts its input flat at 1, so peaks are scaled down to fit the curve first.
+  const SPAN = 4;
   ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => {
-    const x = i / 1024 - 1, a = Math.abs(x);
+    const x = (i / 1024 - 1) * SPAN, a = Math.abs(x);
     return Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.4 * Math.tanh((a - 0.6) / 0.4));
   });
   ceiling.connect(output);
+  const fit = gain(1 / SPAN, ceiling);
   const squeeze = ctx.createDynamicsCompressor();
   squeeze.threshold.value = -12; squeeze.ratio.value = 6; squeeze.attack.value = 0.004; squeeze.release.value = 0.2;
-  squeeze.connect(ceiling);
+  squeeze.connect(fit);
   const mix = ctx.createGain(); mix.gain.value = 1.6; mix.connect(squeeze);
 
   let low = 0;
@@ -136,7 +138,7 @@ export function createAudioCore(ctx: BaseAudioContext, seed = 7): AudioCore {
   const woodblock = (at: number, i: number) => {
     if (!room(at, 0.07)) return;
     const f = i % 2 ? 900 : 860;
-    partial('sine', at, f * 1.15, f, 0.07, strike(music.dry, at, 0.7, 0.001, 0.07));
+    partial('sine', at, f * 1.15, f, 0.07, strike(music.dry, at, 0.5, 0.001, 0.07));
   };
   const drum = (at: number, level: number) => { if (room(at, 0.32)) partial('sine', at, 110, 55, 0.32, strike(music.dry, at, level, 0.004, 0.32)); };
   const bell = (at: number) => {
@@ -158,7 +160,7 @@ export function createAudioCore(ctx: BaseAudioContext, seed = 7): AudioCore {
     if (dancing) {
       const n = TUNE[step % 16];
       if (n >= 0) kalimba(at, note(n), 0.3);
-      if (step % 8 === 0) drum(at, 0.75); else if (step % 8 === 4) drum(at, 0.55);
+      if (step % 8 === 0) drum(at, 0.6); else if (step % 8 === 4) drum(at, 0.42);
       return;
     }
     if (s.light.intensity < 0.3 || s.mood.panic > 0.4) return;
@@ -207,7 +209,7 @@ export function createAudioCore(ctx: BaseAudioContext, seed = 7): AudioCore {
         to(drone.gain, (0.05 + 0.14 * bright) * (1 - 0.5 * clamp(s.mood.panic * 2)) * (s.phase === 'preparing' ? 0.6 : 1), 0.4);
         to(droneTone.frequency, 300 + 600 * bright, 0.5);
         to(night.gain, clamp(Math.max(s.mood.dark, 1 - s.light.intensity * 1.6)) * 0.8, 1);
-        to(pad.gain, rt >= PAD_AT ? 0.42 : 0, rt >= 0 ? 1.6 : 0.8);
+        to(pad.gain, rt >= PAD_AT ? 0.3 : 0, rt >= 0 ? 1.6 : 0.8);
         bpm += (72 + 24 * dancing - bpm) * 0.06;
       }
       // After a stall or a sleeping tab, carry on from now instead of playing everything missed.

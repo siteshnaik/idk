@@ -11,7 +11,7 @@ export function buildingProgress(b: Building, tick: number): number {
   const up = b.bornTick <= 0 ? 1 : clamp01((tick - b.bornTick) / UNFOLD);
   return b.foldTick < 0 ? up : Math.min(up, 1 - clamp01((tick - b.foldTick) / FOLD));
 }
-export const effectiveSize = (b: Building) => 0.7 + 0.35 * b.size;
+export const effectiveSize = (b: Building) => 0.67 + 0.32 * b.size;
 
 /** One home in ten or so keeps a fire outside. Never on a road or against another house. */
 export function campfires(s: WorldState, tick: number): { x: number; z: number; p: number; seed: number; id: number }[] {
@@ -215,7 +215,7 @@ const CUT = /* glsl */`
 const COLOR = /* glsl */`
   float h1 = fract(vS.x * 17.13), h2 = fract(vS.x * 41.7);
   vec3 wall = h1 < 0.42 ? vec3(0.87, 0.76, 0.58) : (h1 < 0.66 ? vec3(0.80, 0.53, 0.35) : (h1 < 0.85 ? vec3(0.82, 0.63, 0.36) : vec3(0.70, 0.42, 0.33)));
-  vec3 roof = h2 < 0.5 ? vec3(0.50, 0.095, 0.055) : (h2 < 0.76 ? vec3(0.62, 0.20, 0.085) : (h2 < 0.9 ? vec3(0.70, 0.44, 0.13) : vec3(0.17, 0.20, 0.235)));
+  vec3 roof = h2 < 0.5 ? vec3(0.50, 0.095, 0.055) : (h2 < 0.76 ? vec3(0.62, 0.20, 0.085) : (h2 < 0.9 ? vec3(0.70, 0.44, 0.13) : vec3(0.20, 0.20, 0.205)));
   float tone = 0.9 + 0.2 * fract(vS.x * 71.0);
   if (vTint > 2.5) {
     col = vec3(0.16, 0.085, 0.06);

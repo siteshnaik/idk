@@ -1,5 +1,5 @@
 // What they made of the last visit: a leaning clay disc with the old path pressed into it in gold.
-import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshLambertMaterial } from 'three';
 import type { CreateLayer, Emblem, Frame, V2 } from '../shared/contracts';
 import { hash2 } from '../shared/rng';
 import { ground } from './avenues';
@@ -98,7 +98,7 @@ function carve(e: Emblem, seed: number, years: number): BufferGeometry {
 
 export const createMonument: CreateLayer = () => {
   const u = { uDark: { value: 0 }, uTime: { value: 0 } };
-  const mat = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const mat = new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aEmit; varying float vEmit; varying vec3 vO;')
@@ -107,8 +107,8 @@ export const createMonument: CreateLayer = () => {
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= .9 + .1 * sin(vO.x * 3.1 + sin(vO.y * 4.3) * 1.5) * sin(vO.y * 2.7 + vO.z);`)
       .replace('#include <emissivemap_fragment>', `
-        float foot = .5 * uDark * exp(-max(0., vO.y - 1.) * .42) * smoothstep(-1., 3., vO.z) * step(vEmit, .5);
-        float gild = vEmit > 1.5 ? 1.5 : vEmit > .5 ? mix(.10, .42 + .10 * sin(vO.y * 1.4 - uTime * .5), uDark) : 0.;
+        float foot = .75 * uDark * exp(-max(0., vO.y - 1.) * .17) * smoothstep(-1., 3., vO.z) * step(vEmit, .5);
+        float gild = vEmit > 1.5 ? 1.5 : vEmit > .5 ? mix(.12, .85 + .12 * sin(vO.y * 1.4 - uTime * .5), uDark) : 0.;
         totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .62, .28) * (gild * 1.5 + foot);`);
   };
   let mesh: Mesh = new Mesh(new BufferGeometry(), mat), made: Emblem | null = null, seed = NaN;

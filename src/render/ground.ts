@@ -58,7 +58,9 @@ export function createGroundMap() {
       const t = Math.floor(tickF / 2) * 2, prog = s.buildings.map((b) => buildingProgress(b, t));
       let k = `${s.seed}:${s.buildings.length}`, moving = 0;
       for (let i = 0; i < prog.length; i++) { moving = moving * 31 + Math.round(prog[i] * 40) + Math.round(s.buildings[i].ruin * 9) + s.buildings[i].x; moving %= 1e9; }
-      k += ':' + moving; if (k === key) return; key = k;
+      const fires = campfires(s, t);
+      k += ':' + moving; for (const f of fires) k += `|${f.id},${f.x.toFixed(1)},${f.p.toFixed(1)}`;
+      if (k === key) return; key = k;
       data.fill(0);
       for (let i = 0; i < prog.length; i++) {
         const p = prog[i]; if (p <= 0) continue;
@@ -70,7 +72,7 @@ export function createGroundMap() {
         splat(2, b.x + sx * 1.7 * e, b.z + cz * 1.7 * e, 2.5 * e, 0.75 * live);
         splat(2, b.x, b.z, 3 * e, 0.22 * live);
       }
-      for (const f of campfires(s, t)) { splat(1, f.x, f.z, 1.9, 0.9 * f.p); splat(3, f.x, f.z, 6.5, 0.9 * f.p, 1.6); splat(0, f.x, f.z, 0.9, 0.5 * f.p); }
+      for (const f of fires) { splat(1, f.x, f.z, 1.9, 0.9 * f.p); splat(3, f.x, f.z, 6.5, 0.9 * f.p, 1.6); splat(0, f.x, f.z, 0.9, 0.5 * f.p); }
       texture.needsUpdate = true;
     },
   };
@@ -106,9 +108,9 @@ export function createQuilt(seed: number) {
 // ---------------------------------------------------------------- land, cliffs, sea, sky
 
 function landGeometry(seed: number): BufferGeometry {
-  const SEG = 168, radii: number[] = [];
-  for (let i = 0; i <= 38; i++) radii.push(i / 38 * 0.88);
-  for (let i = 1; i <= 10; i++) radii.push(0.88 + (i / 10) * 0.12);
+  const SEG = 150, radii: number[] = [];
+  for (let i = 0; i <= 30; i++) radii.push(i / 30 * 0.88);
+  for (let i = 1; i <= 9; i++) radii.push(0.88 + (i / 9) * 0.12);
   const pos: number[] = [0, heightAt(0, 0, seed), 0], idx: number[] = [];
   for (let r = 1; r < radii.length; r++) for (let s = 0; s < SEG; s++) {
     const a = (s / SEG) * Math.PI * 2, R = shoreRadius(Math.cos(a), Math.sin(a), seed) * radii[r], x = Math.cos(a) * R, z = Math.sin(a) * R;
@@ -126,7 +128,7 @@ function landGeometry(seed: number): BufferGeometry {
 
 /** Five stacked sheets of card, each cut a little wider and rougher than the one above. */
 function cliffGeometry(seed: number): BufferGeometry {
-  const SEG = 220, tops = [0xe6d2a4, 0xd28a60, 0xf0dfba, 0xb96a4c, 0xd9c3a0], pos: number[] = [], nor: number[] = [], col: number[] = [];
+  const SEG = 180, tops = [0xe6d2a4, 0xd28a60, 0xf0dfba, 0xb96a4c, 0xd9c3a0], pos: number[] = [], nor: number[] = [], col: number[] = [];
   const cream = new Color(0xf3e6cf), c = new Color(), H = (-SEA_Y + 0.4) / 5;
   const wob = (l: number, a: number) => {
     let v = 0; for (let k = 0; k < 4; k++) v += Math.sin(a * (3 + k * 5 + l) + hash2(l, k, seed) * 6.28) / (1.4 + k); return v;
@@ -205,7 +207,7 @@ export function createGround(look: Look, seed: number, air: Air, quilt: ReturnTy
       col *= mix(1.0 + dot(vWp.xz, vec2(-0.0048, -0.0060)), 1.0, clamp(sunAt(vWp.xz), 0.0, 1.0));
       float dark = 1.0 - clamp(sunAt(vWp.xz) * 1.6, 0.0, 1.0);
       float fl = 0.86 + 0.14 * sin(uTime * 9.0 + vWp.x) * sin(uTime * 5.3 + vWp.z);
-      glow += (vec3(0.85, 0.30, 0.055) * mp.b * mp.b * 1.2 * uWindow + vec3(1.35, 0.42, 0.075) * mp.a * mp.a * 1.7 * fl * uFire) * dark * (0.55 + col);`,
+      glow += (vec3(0.85, 0.30, 0.055) * mp.b * mp.b * 0.98 * uWindow + vec3(1.35, 0.42, 0.075) * mp.a * mp.a * 1.7 * fl * uFire) * dark * (0.55 + col);`,
   }));
   patchUniforms(land.material, { uQuilt, uWoods: { value: woods } });
   land.receiveShadow = true;

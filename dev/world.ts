@@ -35,6 +35,9 @@ draw(); draw();
 Object.assign(window, { __WORLD__: {
   ready: true, world, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, memory: { ...renderer.info.memory }, programs: renderer.info.programs?.length, tier: stage.context.quality.tier }),
   draw, setTier(n: Quality['tier']) { stage.setQuality(QUALITIES[n]); draw(); },
+  /** Jump to another moment on the same stage, to prove nothing depends on what was shown before. */
+  jump(t: number, years = 0) { frame.state = mockWorld(t, 'spiral', years, seed); frame.light = frame.state.light; frame.time = frame.state.tick / TICK_HZ; draw(); },
+  pixels() { draw(); const g = renderer.getContext(), a = new Uint8Array(canvas.width * canvas.height * 4); g.readPixels(0, 0, canvas.width, canvas.height, g.RGBA, g.UNSIGNED_BYTE, a); return a; },
   dispose() { stage.dispose(); }, recreate() { stage = createStage(renderer, quality, seed); frameCamera(); draw(); },
 } });
 if (q.has('live')) {

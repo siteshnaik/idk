@@ -4,7 +4,7 @@ import { hash2 } from '../shared/rng';
 import { shoreRadius } from '../shared/terrain';
 import { createAudio, litShare, revealTime, soundToggle } from '../audio';
 import { createInput } from '../io/input';
-import { createHud } from './hud';
+import { createHud, revealLine } from './hud';
 
 const css = (hex: number, a = 1) => `rgb(${hex >> 16} ${(hex >> 8) & 255} ${hex & 255} / ${a})`;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -272,7 +272,7 @@ export function drawingCanvas(s: WorldState, size = 1600): HTMLCanvasElement {
   g.globalCompositeOperation = 'source-over';
   g.fillStyle = css(COLORS.cream, 0.8); g.textAlign = 'center';
   g.font = `italic ${Math.round(size * 0.024)}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`;
-  g.fillText('We remembered every step.', size / 2, size * 0.945);
+  g.fillText(revealLine(s), size / 2, size * 0.945);
   return c;
 }
 

@@ -57,7 +57,7 @@ export function createCameraRig(seed: number): CameraRig {
       // Dawn waits for the visitor, so the stone holds the frame until they arrive and a little longer.
       const k = f.reduced ? (t < RETURN_HOLD ? 0 : 1) : swell((t - RETURN_HOLD) / 7);
       const drift = f.reduced ? 0 : Math.max(0, t) * 0.5;
-      p = blend({ x: 0, y: g.at(0, 0) + 5.4, z: 0, dist: mix(54, 82, tall), elev: 17 * RAD, yaw: (-9 + drift) * RAD }, p, k);
+      p = blend({ x: 0, y: g.at(0, 0) + 5.4, z: 0, dist: mix(50, 62, tall), elev: 17 * RAD, yaw: (-9 + drift) * RAD }, p, k);
     }
     const e = s.emblem;
     if (!e || t < PHASE_AT.lanterns - 6) { rose = 0; wasAfter = false; return p; }

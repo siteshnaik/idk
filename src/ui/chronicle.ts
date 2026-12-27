@@ -62,7 +62,7 @@ export function createChronicle(seed: number): Chronicle {
   });
   const lingering = () => since(linger.at, 9);
   const first = (s: WorldState) => s.visit === 1 && since(firstAt, 16) && firsts < 2;
-  const back = (s: WorldState) => s.visit > 1 && t < 100;
+  const back = (s: WorldState) => s.visit > 1 && s.phase !== 'dawn' && t < 100;
   const spinning = () => since(circle.at, 8);
   const still = (s: WorldState, sec: number) => stillFor > sec && s.stats.travelled > 12 && s.light.intensity > 0.5;
 

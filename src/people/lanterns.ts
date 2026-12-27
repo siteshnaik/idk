@@ -1,7 +1,7 @@
 // Paper lanterns along everything the visitor drew, lit one after another in the order they drew it.
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute,
-  InstancedBufferGeometry, Line, Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial, Vector3,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, DynamicDrawUsage, Group, InstancedBufferAttribute,
+  InstancedBufferGeometry, Line, MaxEquation, Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial, Vector3,
 } from 'three';
 import type { CreateLayer, Emblem, Frame, Quality, WorldState } from '../shared/contracts';
 import { PHASE_AT } from '../shared/constants';
@@ -20,6 +20,8 @@ export interface Lanterns {
   placed: Float32Array;
   /** 0..1, how long the light stayed near here. */
   dwell: Float32Array;
+  /** 0..1, less where many lanterns share the same ground. */
+  room: Float32Array;
 }
 export const lanternCap = (q: Quality): number => q.tier === 'low' ? 420 : q.tier === 'medium' ? 640 : 820;
 const plans = new WeakMap<Emblem, Map<number, Lanterns>>();
@@ -33,7 +35,7 @@ export function planLanterns(s: WorldState, cap: number): Lanterns | null {
   let total = 0;
   for (const p of e.strokes) for (let i = 2; i < p.length; i += 2) total += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
   // Fixed spacing for ordinary lengths, so lanterns already set down stay put while the drawing grows.
-  const gap = Math.min(3, Math.max(cap < 500 ? 1.15 : 0.85, total / cap));
+  const gap = e.kind === 'drawn' ? Math.min(3, Math.max(cap < 500 ? 1.15 : 0.85, total / cap)) : Math.max(0.62, total / cap);
   const out: number[] = [], cells = new Map<number, number[]>(), key = (x: number, z: number) => Math.floor(x + 64) * 512 + Math.floor(z + 64);
   const free = (x: number, z: number, r: number) => {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++)
@@ -43,6 +45,21 @@ export function planLanterns(s: WorldState, cap: number): Lanterns | null {
   const put = (x: number, z: number, ox: number, oz: number, f: number) => {
     const k = key(x, z), c = cells.get(k); if (c) c.push(out.length); else cells.set(k, [out.length]);
     out.push(x, z, ox, oz, f);
+  };
+  // Lanterns never stand in the middle of another road, so crossings stay open and the drawing stays legible.
+  const roads = new Map<number, number[]>(), big = (x: number, z: number) => Math.floor((x + 64) / 2) * 256 + Math.floor((z + 64) / 2);
+  let arc = 0;
+  for (const p of e.strokes) for (let a = 0; a < p.length; a += 2) {
+    if (a) arc += Math.hypot(p[a] - p[a - 2], p[a + 1] - p[a - 1]);
+    const k = big(p[a], p[a + 1]), c = roads.get(k); if (c) c.push(p[a], p[a + 1], arc); else roads.set(k, [p[a], p[a + 1], arc]);
+  }
+  const verge = (x: number, z: number, at: number) => {
+    for (let v = -1; v <= 1; v++) for (let w = -1; w <= 1; w++) {
+      const c = roads.get(big(x + v * 2, z + w * 2)); if (!c) continue;
+      // Only earlier road counts: later road must not move lanterns that are already standing.
+      for (let k = 0; k < c.length; k += 3) if (at - c[k + 2] > 3 && (c[k] - x) ** 2 + (c[k + 1] - z) ** 2 < 0.85) return false;
+    }
+    return true;
   };
   let run = 0, next = 0, side = 1, i = 0;
   for (const p of e.strokes) for (let a = 2; a < p.length; a += 2) {
@@ -54,18 +71,21 @@ export function planLanterns(s: WorldState, cap: number): Lanterns | null {
     while (next <= run + l && out.length / 5 < cap) {
       const t = (next - run) / l, f = next / (total || 1), h = hash2(i, 5, s.seed), off = i ? side * (1.18 + h * 0.3) : 0;
       const x = p[a - 2] + dx * t + nx * off, z = p[a - 1] + dz * t + nz * off;
-      if (free(x, z, 0.92)) put(x, z, nx * side, nz * side, f);
+      if (!i || (free(x, z, 0.92) && verge(x, z, next))) put(x, z, nx * side, nz * side, f);
       side = -side; next += gap * (0.86 + 0.28 * hash2(i, 6, s.seed)); i++;
     }
     run += l;
   }
   const n = out.length / 5, L: Lanterns = { n, x: new Float32Array(n), z: new Float32Array(n), ox: new Float32Array(n), oz: new Float32Array(n),
-    f: new Float32Array(n), placed: new Float32Array(n), dwell: new Float32Array(n) };
+    f: new Float32Array(n), placed: new Float32Array(n), dwell: new Float32Array(n), room: new Float32Array(n) };
   const tr = s.path.trace, tn = s.path.traceN;
+  for (let k = 0; k < n; k++) [L.x[k], L.z[k], L.ox[k], L.oz[k], L.f[k]] = out.slice(k * 5, k * 5 + 5);
   for (let k = 0; k < n; k++) {
-    [L.x[k], L.z[k], L.ox[k], L.oz[k], L.f[k]] = out.slice(k * 5, k * 5 + 5);
     let near = 0;
     for (let j = 0; j < tn; j++) if ((tr[j * 2] - L.x[k]) ** 2 + (tr[j * 2 + 1] - L.z[k]) ** 2 < 7) near++;
+    let crowd = 0;
+    for (let j = 0; j < n; j++) if ((L.x[j] - L.x[k]) ** 2 + (L.z[j] - L.z[k]) ** 2 < 9) crowd++;
+    L.room[k] = Math.min(1, 6 / crowd);
     L.dwell[k] = 1 - Math.exp(-near / 14);
     L.placed[k] = k ? 128 + 14 * hash2(k, 7, s.seed) : 131;
   }
@@ -106,7 +126,7 @@ function barrel(): BufferGeometry {
 const LIFE = /* glsl */`
   attribute vec4 aAt;   // x, y, z, size
   attribute vec4 aLife; // fraction, first (1), placed second, hash
-  attribute vec3 aMore; // ground slope x, z, dwell
+  attribute vec4 aMore; // ground slope x, z, dwell, room
   uniform float uT, uTime, uReduced;
   ${IGNITE_GLSL}
   float lampStart(){ return aLife.y > .5 ? ${FIRST_LANTERN.toFixed(3)} : igniteAt(aLife.x, uReduced) + (1. - uReduced) * (aLife.w - .5) * .35; }
@@ -131,7 +151,7 @@ export const createLanterns: CreateLayer = (ctx) => {
   const u = { uT: { value: -1 }, uTime: { value: 0 }, uReduced: { value: 0 }, uDark: { value: 0 } };
   const at = new InstancedBufferAttribute(new Float32Array(820 * 4), 4).setUsage(DynamicDrawUsage);
   const life = new InstancedBufferAttribute(new Float32Array(820 * 4), 4).setUsage(DynamicDrawUsage);
-  const more = new InstancedBufferAttribute(new Float32Array(820 * 3), 3).setUsage(DynamicDrawUsage);
+  const more = new InstancedBufferAttribute(new Float32Array(820 * 4), 4).setUsage(DynamicDrawUsage);
   const instanced = (src: BufferGeometry) => {
     const g = new InstancedBufferGeometry();
     g.index = src.index; for (const k of Object.keys(src.attributes)) g.setAttribute(k, src.attributes[k]);
@@ -162,27 +182,29 @@ export const createLanterns: CreateLayer = (ctx) => {
     uniforms: u, transparent: true, depthWrite: false, blending: AdditiveBlending,
     polygonOffset: off, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     vertexShader: `${LIFE}\nvarying vec2 vP; varying vec3 vC;\nvoid main(){ vP = position.xy; ${vs} }`,
-    fragmentShader: `varying vec2 vP; varying vec3 vC;\nvoid main(){ float r = length(vP); if (r > 1.) discard; ${fs}
+    fragmentShader: `varying vec2 vP; varying vec3 vC;\nvoid main(){ float r = length(vP); if (r > 1.) discard;
+      gl_FragColor = vec4(vC, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }`,
+      ${fs} gl_FragColor.rgb *= a; }` /* fall-off last, so light adds up the same with and without post */,
   });
   // Air glow: tight, so neighbours stay separate lanterns.
   const halo = sprite(`
     float lit = lampLit(); vec4 c = viewMatrix * vec4(aAt.xyz + vec3(0., .5 * lampSize() + lampLift(), 0.), 1.);
     c.z += .7; c.xy += position.xy * (lit > 0. ? lampSize() * mix(1.7, 3.4, aLife.y) * (.8 + .2 * lit) : 0.);
     vC = lampHue() * lit; gl_Position = projectionMatrix * c;`,
-  `float a = exp(-r * r * 7.) * .34 + exp(-r * r * 40.) * .4; a *= 1. - smoothstep(.75, 1., r); gl_FragColor = vec4(vC * a, 1.);`, false);
+  `float a = exp(-r * r * 7.) * .34 + exp(-r * r * 40.) * .4; a *= 1. - smoothstep(.75, 1., r);`, false);
   // Light lying on the ground, tilted with the slope.
   const pool = sprite(`
     float lit = lampLit(), lift = lampLift(), R = lit > 0. ? mix(2.3, 3.3, aMore.z) * (1. + .5 * aLife.y) * (1. + lift * .16) : 0.;
     vec2 d = position.xy * R; vec3 w = aAt.xyz + vec3(d.x, .16 + dot(d, aMore.xy), d.y);
-    vC = lampHue() * lit / (1. + lift * .5) * mix(.7, 1.1, aLife.w); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);`,
-  `float a = .19 * exp(-r * r * 6.5) * (1. - smoothstep(.6, 1., r)) + .03 * (1. - r); gl_FragColor = vec4(vC * a, 1.);`, true);
+    vC = lampHue() * lit / (1. + lift * .5) * mix(.7, 1.1, aLife.w) * aMore.w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);`,
+  `float a = .19 * exp(-r * r * 6.5) * (1. - smoothstep(.6, 1., r)) + .03 * (1. - r);`, true);
   pool.side = 2;
 
   const trail = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(1600 * 3), 3).setUsage(DynamicDrawUsage));
-  const thread = new ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: AdditiveBlending,
+  // Max, not add: a hundred laps over one spot stay as faint as one.
+  const thread = new ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: MaxEquation,
     vertexShader: 'void main(){ gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform float uT; void main(){
       float a = smoothstep(153.5, 157., uT) * mix(1., .35, smoothstep(163., 169., uT));
@@ -202,7 +224,7 @@ export const createLanterns: CreateLayer = (ctx) => {
     vertexShader: `uniform vec3 uAt; varying vec2 vP;
       void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(uAt, 1.); vP = position.xy - c.xy / c.w; vP.x *= projectionMatrix[1][1] / projectionMatrix[0][0]; gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: `uniform float uHush; varying vec2 vP; void main(){
-      gl_FragColor = vec4(.002, .003, .010, uHush * mix(.0, .93, smoothstep(.10, .56, length(vP))));
+      gl_FragColor = vec4(.0006, .0009, .0035, uHush * mix(.0, .93, smoothstep(.10, .56, length(vP))));
       #include <colorspace_fragment>
     }` });
   const hushMesh = new Mesh(new PlaneGeometry(2, 2), hush); hushMesh.renderOrder = 50;
@@ -219,7 +241,7 @@ export const createLanterns: CreateLayer = (ctx) => {
       const x = L.x[k], z = L.z[k], h = hash2(k, 8, s.seed), y = g.at(x, z);
       at.setXYZW(k, x, y + (k ? 0.02 : 0.16), z, (0.88 + 0.24 * h + 0.16 * L.dwell[k]) * (k ? 1 : 1.25));
       life.setXYZW(k, L.f[k], k ? 0 : 1, L.placed[k], hash2(k, 9, s.seed));
-      more.setXYZ(k, (g.at(x + 1.2, z) - g.at(x - 1.2, z)) / 2.4, (g.at(x, z + 1.2) - g.at(x, z - 1.2)) / 2.4, L.dwell[k]);
+      more.setXYZW(k, (g.at(x + 1.2, z) - g.at(x - 1.2, z)) / 2.4, (g.at(x, z + 1.2) - g.at(x, z - 1.2)) / 2.4, L.dwell[k], L.room[k]);
     }
     at.needsUpdate = life.needsUpdate = more.needsUpdate = true;
     body.instanceCount = quad.instanceCount = floor.instanceCount = L.n;

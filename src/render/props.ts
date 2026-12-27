@@ -167,9 +167,9 @@ export function createProps(look: Look, seed: number, quality: Quality) {
     vertexShader: `${COMMON} attribute vec4 iA; attribute vec4 iB; varying vec2 vQ; varying vec3 vC;
       void main(){ vQ = position.xy;
         float home = step(iB.x, 0.5), L = sunAt(iA.xz);
-        float lit = home > 0.5 ? smoothstep(0.55, 0.12, L + fract(iB.y * 13.7) * 0.2) * step(0.12, fract(iB.y * 31.7)) * uWindow * 0.26 : (1.0 - clamp(L * 1.5, 0.0, 1.0)) * uFire * (0.62 + 0.09 * sin(uTime * 10.0 + iB.y * 30.0));
+        float lit = home > 0.5 ? smoothstep(0.55, 0.12, L + fract(iB.y * 13.7) * 0.2) * step(0.12, fract(iB.y * 31.7)) * uWindow * 0.2 : (1.0 - clamp(L * 1.5, 0.0, 1.0)) * uFire * (0.62 + 0.09 * sin(uTime * 10.0 + iB.y * 30.0));
         vC = vec3(1.0, home > 0.5 ? 0.42 : 0.34, 0.075) * lit * iB.z;
-        vec4 mv = viewMatrix * vec4(iA.xyz, 1.0); mv.xy += position.xy * iA.w; mv.z += 0.9; gl_Position = projectionMatrix * mv; }`,
+        vec4 mv = viewMatrix * vec4(iA.xyz, 1.0); mv.xy += position.xy * iA.w; mv.z += mix(1.0, 0.25, home); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying vec2 vQ; varying vec3 vC;
       void main(){ float d = 1.0 - min(1.0, length(vQ)); gl_FragColor = vec4(vC * (d * d * 0.55 + d * d * d * d * 0.6), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   }));
@@ -181,7 +181,7 @@ export function createProps(look: Look, seed: number, quality: Quality) {
     setQuality(_q: Quality) { void quality; },
     update(s: WorldState, tick: number) {
       let h = s.buildings.length * 7919 + s.seed; for (const b of s.buildings) h = (h * 31 + Math.round(buildingProgress(b, tick) * 60) + b.x + b.ruin) % 1e9;
-      const k = `${h}:${s.fields.version >> 3}`; if (k === key) return; key = k;
+      const k = `${h}:${s.fields.version}`; if (k === key) return; key = k;
       const list = campfires(s, tick), a = fires.geometry.attributes.iA as InstancedBufferAttribute, b = fires.geometry.attributes.iB as InstancedBufferAttribute;
       let n = 0;
       list.forEach((f, i) => { const y = heightAt(f.x, f.z, seed); a.setXYZW(i, f.x, y - 0.02, f.z, f.seed * 6.28); b.setXYZW(i, 1.05 * f.p, f.seed, 0, 0); hA.set([f.x, y + 0.6, f.z, 4.2], n * 4); hB.set([1, f.seed, f.p, 0], n * 4); n++; });

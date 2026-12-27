@@ -112,8 +112,9 @@ export function createGrass(look: Look, seed: number, quilt: ReturnType<typeof c
     object.add(m);
   }
   const setQuality = (q: Quality) => {
+    grass.geometry.setDrawRange(0, q.tier === 'low' ? 9 : 12);
     grass.geometry.instanceCount = Math.min(MAX_TUFTS, q.grass);
-    crops.geometry.instanceCount = Math.min(n, Math.round(q.grass * 0.2 + 400));
+    crops.geometry.instanceCount = Math.min(n, Math.round(q.grass * 0.21 - 160));
     uThick.value = Math.min(1.75, Math.pow(MAX_TUFTS / Math.max(1, q.grass), 0.3)); // fewer tufts, each a bit fuller
   };
   setQuality(quality);

@@ -120,6 +120,7 @@ export function paperMaterial(look: Look, o: PaperOptions): MeshLambertMaterial 
         vec3 col = diffuseColor.rgb; vec3 glow = vec3(0.0);
         ${o.cut ?? ''}
         ${o.color ?? ''}
+        glow += col * vec3(0.155, 0.085, 0.105) * sunAt(vWp.xz); // clay lights clay: shade in the pool stays violet
         col *= 1.0 + (pulp.b - 0.5) * ${(0.55 * (o.grain ?? 1)).toFixed(3)} + (pulp.a - 0.5) * 0.16;
         diffuseColor.rgb = max(col, vec3(0.0));`)
       .replace('#include <normal_fragment_maps>', `
@@ -152,7 +153,7 @@ export function paperDepth(look: Look, o: PaperOptions): MeshDepthMaterial {
 
 const SUN_OFFSET = new Vector3(-24, 17.5, -5);
 export const POOL_HEIGHT = 1.2;
-const POOL_Y = POOL_HEIGHT, HALF_ANGLE = 0.66;
+const POOL_Y = POOL_HEIGHT, HALF_ANGLE = 0.72;
 
 /** Gobo that lands as a soft round pool on the ground even though the lamp rakes in low. */
 function makeCookie(seed: number): DataTexture {
@@ -166,9 +167,9 @@ function makeCookie(seed: number): DataTexture {
     if (v.y < -0.02) {
       const t = (POOL_Y - cam.position.y) / v.y, gx = cam.position.x + v.x * t, gz = cam.position.z + v.z * t;
       const a = Math.atan2(gz, gx), r = Math.hypot(gx, gz) * (1 + Math.sin(a * 5 + p1) * 0.025 + Math.sin(a * 9 + p2) * 0.015);
-      l = 0.66 * Math.exp(-Math.pow(r / 13, 2.5)) + 0.34 * Math.exp(-(r * r) / 150);
+      l = 0.66 * Math.exp(-Math.pow(r / 13.8, 2.6)) + 0.34 * Math.exp(-(r * r) / 150);
       // The near side of the pool faces the lamp more squarely; even it out so nothing burns.
-      l = Math.min(1, l * Math.pow(-0.56 / v.y, 1.25) * 0.86);
+      l = Math.min(1, l * Math.pow(-0.56 / v.y, 1.25) * 0.86) * (1 - smooth(12, 19, r));
     }
     const e = Math.max(Math.abs(x / S - 0.5), Math.abs(y / S - 0.5)) * 2;
     l *= 1 - smooth(0.86, 0.98, e);
@@ -182,10 +183,10 @@ function makeCookie(seed: number): DataTexture {
 interface Mood { sky: Color; ground: Color; hemi: number; moon: number; horizon: Color; zenith: Color; sun: Color; sunPower: number; window: number; fire: number }
 const c = (h: number) => new Color(h);
 const MOODS = {
-  dawn: { sky: c(0x4a5cb4), ground: c(0x3a3058), hemi: 0.62, moon: 1.5, horizon: c(0x1b2a4c), zenith: c(0x0d1530), sun: c(0xffb56a), sunPower: 15, window: 0.5, fire: 1 },
-  living: { sky: c(0x5768b8), ground: c(0x4a3a5e), hemi: 0.6, moon: 1.55, horizon: c(0x1c2c48), zenith: c(0x13203e), sun: c(0xffbe72), sunPower: 17.5, window: 0.8, fire: 0.75 },
-  dusk: { sky: c(0x7460a4), ground: c(0x6b3b4e), hemi: 0.85, moon: 1.25, horizon: c(0x2c2644), zenith: c(0x1a1838), sun: c(0xff9a55), sunPower: 15, window: 1.05, fire: 1 },
-  night: { sky: c(0x4458a0), ground: c(0x2a2650), hemi: 0.5, moon: 1.15, horizon: c(0x14203f), zenith: c(0x0a1024), sun: c(0xff9a55), sunPower: 11, window: 1, fire: 1 },
+  dawn: { sky: c(0x4a5cb4), ground: c(0x3a3058), hemi: 0.62, moon: 1.5, horizon: c(0x1b2a4c), zenith: c(0x0d1530), sun: c(0xffb56a), sunPower: 21, window: 0.5, fire: 1 },
+  living: { sky: c(0x5768b8), ground: c(0x4a3a5e), hemi: 0.6, moon: 1.55, horizon: c(0x1c2c48), zenith: c(0x13203e), sun: c(0xffbe72), sunPower: 20, window: 0.62, fire: 0.6 },
+  dusk: { sky: c(0x7460a4), ground: c(0x6b3b4e), hemi: 0.85, moon: 1.25, horizon: c(0x2c2644), zenith: c(0x1a1838), sun: c(0xff9a55), sunPower: 19, window: 0.95, fire: 1 },
+  night: { sky: c(0x4458a0), ground: c(0x2a2650), hemi: 0.5, moon: 1.15, horizon: c(0x14203f), zenith: c(0x0a1024), sun: c(0xff9a55), sunPower: 13, window: 0.92, fire: 1 },
   reveal: { sky: c(0x3a4d94), ground: c(0x1c1c40), hemi: 0.42, moon: 0.95, horizon: c(0x0b1430), zenith: c(0x070b1a), sun: c(0xffb066), sunPower: 14, window: 0.2, fire: 0.2 },
 } satisfies Record<string, Mood>;
 type MoodName = keyof typeof MOODS;
@@ -239,6 +240,8 @@ export function createLighting(look: Look, seed: number, quality: Quality): Ligh
       moon.intensity = mix(A.moon, B.moon);
       sun.color.lerpColors(A.sun, B.sun, t); sun.intensity = mix(A.sunPower, B.sunPower) * L.intensity;
       sun.position.set(L.x, 0, L.z).add(SUN_OFFSET); sun.target.position.set(L.x, POOL_Y, L.z);
+      // With the sun down there is nothing to shade, so the reveal gets the whole budget back.
+      sun.shadow.autoUpdate = L.intensity > 0.002; if (!sun.shadow.map) sun.shadow.needsUpdate = true;
       bounce.position.set(L.x, 9, L.z); bounce.intensity = 4.2 * L.intensity;
       air.horizon.lerpColors(A.horizon, B.horizon, t); air.sky.lerpColors(A.zenith, B.zenith, t);
       air.reveal = reveal; air.night = 1 - L.intensity;

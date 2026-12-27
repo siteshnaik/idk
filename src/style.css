@@ -31,8 +31,8 @@ canvas { display: block; touch-action: none; -webkit-user-select: none; user-sel
 /* Text sits in a soft pool of dusk rather than a panel. */
 .sun-text { position: relative; margin: 0; text-wrap: balance; text-shadow: 0 1px 2px rgb(7 11 26 / .95), 0 0 7px rgb(7 11 26 / .8), 0 0 22px rgb(7 11 26 / .6); }
 .sun-text::before {
-  content: ""; position: absolute; z-index: -1; inset: -2.2em -4.5em; pointer-events: none;
-  background: radial-gradient(closest-side, rgb(12 18 38 / .66), rgb(12 18 38 / .6) 42%, rgb(12 18 38 / .26) 70%, rgb(12 18 38 / .06) 88%, transparent);
+  content: ""; position: absolute; z-index: -1; inset: -.7em -1.5em; pointer-events: none;
+  background: rgb(12 18 38 / .76); border-radius: 2em; filter: blur(16px);
 }
 
 .sun-title { margin-bottom: clamp(56px, 13vh, 130px); max-width: 100%; transition: opacity 1.2s ease, visibility 0s 1.2s; }

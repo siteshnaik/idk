@@ -183,11 +183,11 @@ function clayMaterial(old: boolean, u: Record<string, { value: unknown }>): Mesh
         vec2 sl = slabs(q);
         float far = smoothstep(.12, .5, fwidth(q.x) + fwidth(q.y));
         float slab = mix(smoothstep(.0, .22, sl.x), .72, far);
-        bump = slab * .07 * (1. - far);
+        bump = slab * .05 * (1. - far);
         float thumb = .5 + .5 * sin(vPos.x * 1.7 + sin(vPos.z * 1.3) * 2.);
-        vec3 clay = mix(vec3(.47, .27, .165), vec3(.60, .41, .265), mix(sl.y, .5, far));
+        vec3 clay = mix(vec3(.44, .285, .19), vec3(.55, .40, .28), mix(sl.y, .5, far));
         clay = mix(clay, vec3(.66, .52, .36), thumb * .28);
-        vec3 col = mix(vec3(.27, .185, .115), clay, .25 + .75 * slab);
+        vec3 col = mix(vec3(.25, .17, .115), clay, .42 + .58 * slab);
         float edge = smoothstep(.72, 1.02, abs(vInfo.x) + (sl.y - .5) * .25 * (1. - far));
         col = mix(col, vec3(.30, .31, .15), edge * .75);
         ${old ? 'diffuseColor.a = .5 * (1. - edge) * smoothstep(.12, .5, sl.y + .3 * thumb); col = mix(col, vec3(.33,.30,.17), .45);' : ''}
