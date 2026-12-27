@@ -4,6 +4,7 @@
 - The whole experience: living island, growing roads and towns, lantern reveal, sound, return visits.
 - Mouse, touch and keyboard; reduced motion; a 2D version when WebGL2 is missing.
 - Code review: five findings fixed. Design review: all eight suggestions applied.
+- Online at https://siteshnaik.github.io/idk/ (GitHub Pages, `gh-pages` branch). README written.
 
 ## Check it
 - `npm install`, then `npm run dev` to play.
@@ -18,4 +19,4 @@
 
 ## Needs the owner
 - Approve the Playwright and Context7 MCP servers once, if wanted.
-- Decide where to put the site online. Nothing has been deployed.
+- After code changes, rebuild and copy `dist/` to the `gh-pages` branch; it does not update by itself.
